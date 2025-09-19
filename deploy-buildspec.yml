@@ -1,0 +1,17 @@
+version: 0.2
+env:
+  variables:
+    AWS_DEFAULT_REGION: "us-east-1"
+    EKS_CLUSTER: "brain-tasks-cluster"
+    ECR_REPO: "brain-tasks-app"
+phases:
+  pre_build:
+    commands:
+      - aws eks --region $AWS_DEFAULT_REGION update-kubeconfig --name $EKS_CLUSTER
+  build:
+    commands:
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - REPOSITORY_URI=$ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPO
+      - echo "Updating image to $REPOSITORY_URI:$IMAGE_TAG"
+      - kubectl set image deployment/brain-tasks brain-tasks=$REPOSITORY_URI:$IMAGE_TAG
+      - kubectl rollout status deployment/brain-tasks
